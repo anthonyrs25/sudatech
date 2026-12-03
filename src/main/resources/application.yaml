@@ -24,3 +24,10 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+app:
+  datasource:
+    clientes:
+      url: jdbc:postgresql://localhost:5432/sudatech_clientes
+      username: postgres
+      password: ${DB_PASSWORD}
