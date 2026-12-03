@@ -2,6 +2,7 @@ package suda.com.sudatech.service
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import suda.com.sudatech.cliente.ClienteRepository
 import suda.com.sudatech.dto.PedidoRequest
 import suda.com.sudatech.exception.RecursoNoEncontradoException
 import suda.com.sudatech.exception.ReglaNegocioException
@@ -16,6 +17,7 @@ import java.security.SecureRandom
 class PedidoService(
     private val pedidoRepository: PedidoRepository,
     private val productoRepository: ProductoRepository,
+    private val clienteRepository: ClienteRepository, // viene de la base sudatech_clientes
 ) {
     private val random = SecureRandom()
 
@@ -24,7 +26,9 @@ class PedidoService(
     // Si algo falla, se deshace todo (incluido el stock ya descontado)
     @Transactional
     fun crear(request: PedidoRequest): Pedido {
-        val cliente = request.nombreCliente.trim()
+        // Regla: el cliente debe existir en la base de clientes (no hay FK entre bases)
+        val cliente = clienteRepository.findByNombreIgnoreCase(request.nombreCliente.trim())?.nombre
+            ?: throw RecursoNoEncontradoException("El cliente '${request.nombreCliente}' no está registrado")
 
         // Regla: el cliente no puede tener otro pedido PENDIENTE
         if (pedidoRepository.existsByNombreClienteIgnoreCaseAndEstado(cliente, EstadoPedido.PENDIENTE)) {
@@ -94,5 +98,4 @@ class PedidoService(
         pedidoRepository.findById(id).orElseThrow {
             RecursoNoEncontradoException("No existe el pedido con id $id")
         }
-
 }
